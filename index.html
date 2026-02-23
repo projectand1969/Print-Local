@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrintLocal — Peer-to-Peer 3D Printing Marketplace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #12121a;
+  --bg-tertiary: #1a1a26;
+  --bg-card: #14141f;
+  --bg-card-hover: #1a1a2a;
+  --bg-input: #1e1e2e;
+  --border-color: #2a2a3a;
+  --border-light: #3a3a4a;
+  --text-primary: #eaeaf0;
+  --text-secondary: #9898aa;
+  --text-muted: #6a6a7a;
+  --accent-green: #22c55e;
+  --accent-red: #ef4444;
+  --accent-yellow: #eab308;
+  --overlay: rgba(5, 5, 10, 0.85);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+  --shadow-md: 0 8px 30px rgba(0,0,0,0.4);
+  --shadow-lg: 0 16px 60px rgba(0,0,0,0.5);
+  --font-sans: 'DM Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --transition: 0.2s ease;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- Scrollbar ---- */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+
+/* ---- Toast ---- */
+#toast-container {
+  position: fixed; top: 24px; right: 24px; z-index: 10000;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.toast {
+  padding: 14px 22px; border-radius: var(--radius-md);
+  background: var(--bg-tertiary); border: 1px solid var(--border-color);
+  color: var(--text-primary); font-size: 14px; font-weight: 500;
+  box-shadow: var(--shadow-md); min-width: 280px; max-width: 400px;
+  animation: toastIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex; align-items: center; gap: 10px;
+}
+.toast.success { border-left: 3px solid var(--accent-green); }
+.toast.error { border-left: 3px solid var(--accent-red); }
+.toast.info { border-left: 3px solid #6366f1; }
+.toast-exit { animation: toastOut 0.3s ease forwards; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+
+/* ---- Header ---- */
+header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(10, 10, 15, 0.8); backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0 32px; height: 64px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo {
+  font-family: var(--font-mono); font-weight: 600; font-size: 20px;
+  color: var(--text-primary); display: flex; align-items: center; gap: 10px;
+  letter-spacing: -0.5px; cursor: pointer;
+}
+.logo-icon {
+  width: 32px; height: 32px; border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: white;
+}
+.header-actions { display: flex; align-items: center; gap: 12px; }
+.user-pill {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg-tertiary); border: 1px solid var(--border-color);
+  padding: 6px 14px 6px 6px; border-radius: 50px; cursor: default;
+}
+.user-avatar-sm {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; color: white;
+}
+.user-name-sm { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+
+/* ---- Buttons ---- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 20px; border-radius: var(--radius-md); border: none;
+  font-family: var(--font-sans); font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: all var(--transition); white-space: nowrap;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #6366f1, #7c3aed);
+  color: white; box-shadow: 0 2px 12px rgba(99, 102, 241, 0.3);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4); }
+.btn-secondary {
+  background: var(--bg-tertiary); color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+.btn-secondary:hover { background: var(--bg-card-hover); border-color: var(--border-light); }
+.btn-ghost { background: transparent; color: var(--text-secondary); padding: 8px 12px; }
+.btn-ghost:hover { color: var(--text-primary); background: var(--bg-tertiary); }
+.btn-sm { padding: 7px 14px; font-size: 13px; border-radius: var(--radius-sm); }
+.btn-danger { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); border: 1px solid rgba(239, 68, 68, 0.3); }
+.btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+
+/* ---- Inputs ---- */
+.input-group { display: flex; flex-direction: column; gap: 6px; }
+.input-group label { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+.input-field {
+  padding: 11px 14px; border-radius: var(--radius-md);
+  background: var(--bg-input); border: 1px solid var(--border-color);
+  color: var(--text-primary); font-family: var(--font-sans); font-size: 14px;
+  transition: border-color var(--transition); outline: none; width: 100%;
+}
+.input-field:focus { border-color: #6366f1; }
+.input-field::placeholder { color: var(--text-muted); }
+select.input-field { cursor: pointer; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%236a6a7a' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+  padding-right: 32px;
+}
+textarea.input-field { resize: vertical; min-height: 80px; }
+
+/* ---- Modal ---- */
+.modal-overlay {
+  position: fixed; inset: 0; background: var(--overlay);
+  z-index: 1000; display: flex; align-items: center; justify-content: center;
+  padding: 20px; animation: fadeIn 0.2s ease;
+}
+.modal {
+  background: var(--bg-secondary); border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg); width: 100%; max-width: 480px;
+  box-shadow: var(--shadow-lg); animation: modalIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  max-height: 90vh; overflow-y: auto;
+}
+.modal-wide { max-width: 560px; }
+.modal-header {
+  padding: 24px 28px 0; display: flex; align-items: center; justify-content: space-between;
+}
+.modal-header h2 { font-size: 20px; font-weight: 700; }
+.modal-close {
+  width: 32px; height: 32px; border-radius: 50%; border: none;
+  background: var(--bg-tertiary); color: var(--text-secondary);
+  cursor: pointer; font-size: 18px; display: flex; align-items: center;
+  justify-content: center; transition: all var(--transition);
+}
+.modal-close:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+.modal-body { padding: 20px 28px 28px; }
+.modal-footer { padding: 0 28px 24px; display: flex; gap: 10px; justify-content: flex-end; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalIn { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+/* ---- Hero Section ---- */
+.hero {
+  padding: 80px 32px 60px; text-align: center;
+  background: radial-gradient(ellipse at 50% 0%, rgba(99,102,241,0.12) 0%, transparent 60%);
+  position: relative;
+}
+.hero h1 {
+  font-size: clamp(36px, 5vw, 56px); font-weight: 700;
+  letter-spacing: -1.5px; line-height: 1.15;
+  background: linear-gradient(135deg, #eaeaf0 30%, #a5b4fc 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; margin-bottom: 16px;
+}
+.hero p {
+  font-size: 17px; color: var(--text-secondary); max-width: 520px;
+  margin: 0 auto 32px; line-height: 1.7;
+}
+.hero-stats {
+  display: flex; gap: 40px; justify-content: center; margin-top: 40px;
+  flex-wrap: wrap;
+}
+.hero-stat { text-align: center; }
+.hero-stat-num {
+  font-family: var(--font-mono); font-size: 28px; font-weight: 600;
+  color: var(--text-primary);
+}
+.hero-stat-label { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+/* ---- Toolbar ---- */
+.toolbar {
+  padding: 0 32px; margin-bottom: 24px;
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+}
+.search-box {
+  flex: 1; min-width: 200px; position: relative;
+}
+.search-box input {
+  width: 100%; padding: 11px 14px 11px 40px; border-radius: 50px;
+  background: var(--bg-secondary); border: 1px solid var(--border-color);
+  color: var(--text-primary); font-family: var(--font-sans); font-size: 14px;
+  outline: none; transition: border-color var(--transition);
+}
+.search-box input:focus { border-color: #6366f1; }
+.search-box input::placeholder { color: var(--text-muted); }
+.search-icon {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); font-size: 14px; pointer-events: none;
+}
+.filter-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip {
+  padding: 7px 16px; border-radius: 50px; font-size: 13px; font-weight: 500;
+  border: 1px solid var(--border-color); background: var(--bg-secondary);
+  color: var(--text-secondary); cursor: pointer; transition: all var(--transition);
+}
+.chip:hover { border-color: var(--border-light); color: var(--text-primary); }
+.chip.active {
+  background: linear-gradient(135deg, #6366f1, #7c3aed);
+  border-color: transparent; color: white;
+}
+.sort-select {
+  padding: 9px 34px 9px 14px; border-radius: 50px;
+  background: var(--bg-secondary); border: 1px solid var(--border-color);
+  color: var(--text-secondary); font-family: var(--font-sans); font-size: 13px;
+  font-weight: 500; cursor: pointer; outline: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%236a6a7a' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+
+/* ---- Printer Grid ---- */
+.printers-section { padding: 0 32px 80px; }
+.printer-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+.printer-card {
+  background: var(--bg-card); border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg); padding: 22px;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer; position: relative; overflow: hidden;
+}
+.printer-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--card-accent); opacity: 0; transition: opacity var(--transition);
+}
+.printer-card:hover { border-color: var(--border-light); transform: translateY(-2px);
+  box-shadow: var(--shadow-md); }
+.printer-card:hover::before { opacity: 1; }
+.printer-card.expanded { cursor: default; }
+.printer-card.expanded::before { opacity: 1; }
+
+.card-top { display: flex; gap: 16px; align-items: flex-start; }
+.printer-avatar {
+  width: 52px; height: 52px; border-radius: var(--radius-md); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 700; color: white;
+}
+.card-info { flex: 1; min-width: 0; }
+.card-name { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+.card-model { font-size: 13px; color: var(--text-muted); font-family: var(--font-mono); }
+.card-rating { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.stars { color: var(--accent-yellow); font-size: 13px; letter-spacing: 1px; }
+.rating-num { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.review-count { font-size: 12px; color: var(--text-muted); }
+
+.card-meta { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.material-chip {
+  padding: 3px 10px; border-radius: 50px; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.5px; text-transform: uppercase;
+}
+.mat-PLA { background: rgba(34,197,94,0.15); color: #4ade80; }
+.mat-PETG { background: rgba(59,130,246,0.15); color: #60a5fa; }
+.mat-ABS { background: rgba(249,115,22,0.15); color: #fb923c; }
+.mat-TPU { background: rgba(168,85,247,0.15); color: #c084fc; }
+.mat-Nylon { background: rgba(236,72,153,0.15); color: #f472b6; }
+.mat-Resin { background: rgba(20,184,166,0.15); color: #2dd4bf; }
+
+.card-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+.card-price { font-family: var(--font-mono); font-weight: 600; font-size: 18px; }
+.card-price span { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+.turnaround-badge {
+  padding: 4px 10px; border-radius: 50px; font-size: 11px; font-weight: 600;
+  background: rgba(99,102,241,0.12); color: #a5b4fc;
+}
+
+.card-expanded {
+  margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border-color);
+  display: none;
+}
+.printer-card.expanded .card-expanded { display: block; }
+.card-bio { font-size: 14px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 16px; }
+.card-expanded-actions { display: flex; gap: 10px; }
+
+/* ---- Order Flow ---- */
+.order-flow { max-width: 600px; margin: 0 auto; }
+.order-steps { display: flex; gap: 8px; margin-bottom: 32px; }
+.order-step {
+  flex: 1; height: 4px; border-radius: 2px; background: var(--border-color);
+  transition: background var(--transition);
+}
+.order-step.active { background: linear-gradient(90deg, #6366f1, #7c3aed); }
+.order-step.done { background: var(--accent-green); }
+
+.step-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.step-subtitle { font-size: 14px; color: var(--text-secondary); margin-bottom: 24px; }
+
+.file-drop {
+  border: 2px dashed var(--border-color); border-radius: var(--radius-lg);
+  padding: 48px 24px; text-align: center; cursor: pointer;
+  transition: all var(--transition); margin-bottom: 20px;
+}
+.file-drop:hover, .file-drop.dragover {
+  border-color: #6366f1; background: rgba(99,102,241,0.05);
+}
+.file-drop-icon { font-size: 40px; margin-bottom: 12px; }
+.file-drop-text { font-size: 15px; color: var(--text-secondary); }
+.file-drop-hint { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+.file-selected {
+  display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+  background: var(--bg-tertiary); border: 1px solid var(--border-color);
+  border-radius: var(--radius-md); margin-bottom: 20px;
+}
+.file-icon { font-size: 24px; }
+.file-name { font-size: 14px; font-weight: 500; flex: 1; }
+.file-size { font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); }
+
+.config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+.price-breakdown {
+  background: var(--bg-tertiary); border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg); padding: 24px; margin-bottom: 20px;
+}
+.price-row {
+  display: flex; justify-content: space-between; padding: 8px 0;
+  font-size: 14px; color: var(--text-secondary);
+}
+.price-row .label { display: flex; align-items: center; gap: 6px; }
+.price-row .value { font-family: var(--font-mono); font-weight: 500; color: var(--text-primary); }
+.price-divider { border-top: 1px solid var(--border-color); margin: 8px 0; }
+.price-total { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+.price-total .value { font-size: 22px; color: #a5b4fc; }
+
+.delivery-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.delivery-option {
+  display: flex; align-items: center; gap: 14px; padding: 16px;
+  background: var(--bg-tertiary); border: 2px solid var(--border-color);
+  border-radius: var(--radius-md); cursor: pointer; transition: all var(--transition);
+}
+.delivery-option.selected { border-color: #6366f1; background: rgba(99,102,241,0.08); }
+.delivery-radio {
+  width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border-light);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.delivery-option.selected .delivery-radio {
+  border-color: #6366f1;
+}
+.delivery-option.selected .delivery-radio::after {
+  content: ''; width: 10px; height: 10px; border-radius: 50%;
+  background: #6366f1;
+}
+.delivery-info { flex: 1; }
+.delivery-label { font-size: 14px; font-weight: 600; }
+.delivery-desc { font-size: 12px; color: var(--text-muted); }
+.delivery-price { font-family: var(--font-mono); font-weight: 600; font-size: 14px; }
+
+/* ---- Confirmation ---- */
+.confirmation {
+  text-align: center; padding: 40px 0;
+}
+.confirm-icon {
+  width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 24px;
+  background: rgba(34,197,94,0.15); display: flex; align-items: center;
+  justify-content: center; font-size: 40px;
+  animation: popIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes popIn { from { transform: scale(0); } to { transform: scale(1); } }
+.confirm-title { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+.confirm-subtitle { font-size: 15px; color: var(--text-secondary); margin-bottom: 24px; }
+.order-number {
+  font-family: var(--font-mono); font-size: 18px; font-weight: 600;
+  padding: 12px 24px; background: var(--bg-tertiary); border: 1px solid var(--border-color);
+  border-radius: var(--radius-md); display: inline-block; margin-bottom: 32px;
+  letter-spacing: 1px; color: #a5b4fc;
+}
+.order-summary-card {
+  background: var(--bg-tertiary); border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg); padding: 20px; text-align: left;
+  margin-bottom: 24px;
+}
+.order-summary-row {
+  display: flex; justify-content: space-between; padding: 6px 0;
+  font-size: 14px;
+}
+.order-summary-row .lbl { color: var(--text-muted); }
+.order-summary-row .val { font-weight: 500; }
+
+/* ---- Empty state ---- */
+.empty-state { text-align: center; padding: 60px 20px; }
+.empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+.empty-text { font-size: 16px; color: var(--text-muted); }
+
+/* ---- Dashboard ---- */
+.dashboard { max-width: 800px; margin: 0 auto; padding: 40px 24px 80px; }
+.dashboard-title { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+.dashboard-subtitle { font-size: 14px; color: var(--text-secondary); margin-bottom: 32px; }
+.dash-tabs { display: flex; gap: 4px; margin-bottom: 24px; background: var(--bg-secondary); border-radius: var(--radius-md); padding: 4px; border: 1px solid var(--border-color); }
+.dash-tab {
+  flex: 1; padding: 10px 16px; border-radius: var(--radius-sm); border: none;
+  background: transparent; color: var(--text-muted); font-family: var(--font-sans);
+  font-size: 14px; font-weight: 600; cursor: pointer; transition: all var(--transition);
+  text-align: center;
+}
+.dash-tab:hover { color: var(--text-secondary); }
+.dash-tab.active { background: var(--bg-tertiary); color: var(--text-primary); }
+.dash-tab .tab-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 20px; height: 20px; padding: 0 6px; border-radius: 50px;
+  background: var(--border-color); font-size: 11px; font-weight: 600;
+  margin-left: 6px; color: var(--text-secondary);
+}
+.dash-tab.active .tab-count { background: rgba(99,102,241,0.2); color: #a5b4fc; }
+.order-card {
+  background: var(--bg-card); border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg); padding: 20px; margin-bottom: 12px;
+  transition: all var(--transition);
+}
+.order-card:hover { border-color: var(--border-light); }
+.order-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+.order-id { font-family: var(--font-mono); font-size: 14px; font-weight: 600; color: #a5b4fc; }
+.order-date { font-size: 12px; color: var(--text-muted); }
+.order-status {
+  padding: 3px 10px; border-radius: 50px; font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.status-pending { background: rgba(234,179,8,0.15); color: #facc15; }
+.status-printing { background: rgba(59,130,246,0.15); color: #60a5fa; }
+.status-completed { background: rgba(34,197,94,0.15); color: #4ade80; }
+.order-card-body { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.order-detail { font-size: 13px; }
+.order-detail .odl { color: var(--text-muted); }
+.order-detail .odv { font-weight: 500; }
+.order-card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-color); }
+.order-total { font-family: var(--font-mono); font-size: 18px; font-weight: 700; color: #a5b4fc; }
+.order-actions { display: flex; gap: 8px; }
+
+/* ---- Page container ---- */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ---- Footer ---- */
+footer {
+  text-align: center; padding: 40px 32px; border-top: 1px solid var(--border-color);
+  color: var(--text-muted); font-size: 13px;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 768px) {
+  header { padding: 0 16px; }
+  .hero { padding: 50px 16px 40px; }
+  .toolbar { padding: 0 16px; }
+  .printers-section { padding: 0 16px 60px; }
+  .printer-grid { grid-template-columns: 1fr; }
+  .config-grid { grid-template-columns: 1fr; }
+  .hero-stats { gap: 24px; }
+  .modal { margin: 10px; }
+}
+
+/* ---- Animations ---- */
+.fade-in { animation: fadeIn 0.3s ease; }
+.slide-up { animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<header>
+  <div class="logo" onclick="navigate('home')">
+    <div class="logo-icon">▲</div>
+    PrintLocal
+  </div>
+  <div class="header-actions" id="header-actions"></div>
+</header>
+
+<!-- HOME PAGE -->
+<div class="page active" id="page-home">
+  <section class="hero">
+    <h1>Your neighborhood<br>3D print shop</h1>
+    <p>Connect with local 3D printer owners. Upload your design, pick your specs, and get your parts printed — all peer-to-peer.</p>
+    <div class="hero-stats" id="hero-stats"></div>
+  </section>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <span class="search-icon">⌕</span>
+      <input type="text" id="search-input" placeholder="Search printers by name or model..." oninput="renderPrinters()">
+    </div>
+    <div class="filter-chips" id="material-filters"></div>
+    <select class="sort-select" id="sort-select" onchange="renderPrinters()">
+      <option value="rating">Top Rated</option>
+      <option value="price">Lowest Price</option>
+      <option value="reviews">Most Reviews</option>
+    </select>
+  </div>
+
+  <section class="printers-section">
+    <div class="printer-grid" id="printer-grid"></div>
+  </section>
+</div>
+
+<!-- ORDER PAGE -->
+<div class="page" id="page-order"></div>
+
+<!-- DASHBOARD PAGE -->
+<div class="page" id="page-dashboard"></div>
+
+<!-- MODAL CONTAINER -->
+<div id="modal-root"></div>
+
+<footer>
+  <p>PrintLocal © 2026 — Peer-to-peer 3D printing. All data stored locally in your browser.</p>
+</footer>
+
+<script>
+// =======================================================================
+// DATA LAYER
+// =======================================================================
+const STORAGE_KEYS = {
+  users: 'pl_users',
+  session: 'pl_session',
+  printers: 'pl_printers',
+  orders: 'pl_orders',
+  seeded: 'pl_seeded_v2'
+};
+
+function getData(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || null; } catch { return null; }
+}
+function setData(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+function getUsers() { return getData(STORAGE_KEYS.users) || []; }
+function setUsers(u) { setData(STORAGE_KEYS.users, u); }
+function getPrinters() { return getData(STORAGE_KEYS.printers) || []; }
+function setPrinters(p) { setData(STORAGE_KEYS.printers, p); }
+function getOrders() { return getData(STORAGE_KEYS.orders) || []; }
+function setOrders(o) { setData(STORAGE_KEYS.orders, o); }
+
+function getCurrentUser() {
+  const sid = getData(STORAGE_KEYS.session);
+  if (!sid) return null;
+  return getUsers().find(u => u.id === sid) || null;
+}
+
+// =======================================================================
+// SEED DATA
+// =======================================================================
+const ACCENT_COLORS = [
+  '#6366f1','#ec4899','#f59e0b','#10b981','#ef4444','#8b5cf6','#06b6d4',
+  '#f97316','#14b8a6','#e11d48','#84cc16','#3b82f6'
+];
+
+function seedData() {
+  if (getData(STORAGE_KEYS.seeded)) return;
+  const printers = [
+    {
+      id: 'p1', ownerId: '__seed__', name: 'Alex\'s Print Lab', model: 'Prusa MK4',
+      materials: ['PLA','PETG','TPU'], pricePerGram: 0.08, turnaround: '2-3 days', zip: '94107',
+      bio: 'Running a fully calibrated Prusa MK4 with multi-material upgrade. Specializing in functional prototypes, cosplay parts, and architectural models. Prints are inspected for quality before shipping. Layer heights from 0.05mm available.',
+      rating: 4.9, reviews: 127, accent: ACCENT_COLORS[0]
+    },
+    {
+      id: 'p2', ownerId: '__seed__', name: 'MakerQueen', model: 'Bambu Lab X1C',
+      materials: ['PLA','PETG','ABS','TPU'], pricePerGram: 0.10, turnaround: '1-2 days', zip: '11201',
+      bio: 'Fast turnaround with my Bambu Lab X1C. AMS system means multi-color prints available. I focus on miniatures, board game inserts, and custom phone cases. Same-day prints available for small parts.',
+      rating: 4.8, reviews: 203, accent: ACCENT_COLORS[1]
+    },
+    {
+      id: 'p3', ownerId: '__seed__', name: 'Precision Prints Co', model: 'Voron 2.4',
+      materials: ['PLA','PETG','ABS','Nylon'], pricePerGram: 0.12, turnaround: '3-5 days', zip: '78701',
+      bio: 'Custom-built Voron 2.4 running Klipper firmware. Enclosed chamber for ABS and Nylon. Engineering-grade parts with tight tolerances. ISO quality standards applied. Great for mechanical assemblies and drone parts.',
+      rating: 4.7, reviews: 89, accent: ACCENT_COLORS[2]
+    },
+    {
+      id: 'p4', ownerId: '__seed__', name: 'The Filament Bar', model: 'Ender 3 S1 Pro',
+      materials: ['PLA','PETG'], pricePerGram: 0.05, turnaround: '3-4 days', zip: '60614',
+      bio: 'Budget-friendly prints without cutting corners. Great for decorative items, planters, organizers, and small replacement parts. I test every filament roll before printing your order.',
+      rating: 4.5, reviews: 312, accent: ACCENT_COLORS[3]
+    },
+    {
+      id: 'p5', ownerId: '__seed__', name: 'ResinWorks Studio', model: 'Elegoo Saturn 3',
+      materials: ['Resin'], pricePerGram: 0.18, turnaround: '2-4 days', zip: '90210',
+      bio: 'High-detail resin printing for miniatures, jewelry molds, dental models, and detailed figurines. 8K mono LCD screen for ultra-fine detail. Post-processing included in every order.',
+      rating: 4.9, reviews: 156, accent: ACCENT_COLORS[4]
+    },
+    {
+      id: 'p6', ownerId: '__seed__', name: 'NightOwl Prints', model: 'Bambu Lab P1S',
+      materials: ['PLA','PETG','TPU'], pricePerGram: 0.07, turnaround: '1-2 days', zip: '30309',
+      bio: 'Overnight prints are my specialty — submit by 8PM and get it by morning. Perfect for last-minute gifts, replacement parts, or rapid prototyping. 200+ successful orders and counting.',
+      rating: 4.6, reviews: 245, accent: ACCENT_COLORS[5]
+    },
+    {
+      id: 'p7', ownerId: '__seed__', name: 'Industrial Edge', model: 'Raise3D Pro3',
+      materials: ['PLA','PETG','ABS','Nylon','TPU'], pricePerGram: 0.14, turnaround: '4-7 days', zip: '98101',
+      bio: 'Industrial-grade dual extrusion system with large build volume (300×300×300mm). Ideal for large-format prints, enclosures, and production-ready parts. STEP/IGES files accepted for design review.',
+      rating: 4.8, reviews: 78, accent: ACCENT_COLORS[6]
+    }
+  ];
+  setPrinters(printers);
+  setData(STORAGE_KEYS.seeded, true);
+}
+
+// =======================================================================
+// TOASTS
+// =======================================================================
+function toast(msg, type = 'info') {
+  const c = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  const icons = { success: '✓', error: '✕', info: 'ℹ' };
+  el.innerHTML = `<span>${icons[type] || 'ℹ'}</span><span>${msg}</span>`;
+  c.appendChild(el);
+  setTimeout(() => { el.classList.add('toast-exit'); setTimeout(() => el.remove(), 300); }, 3500);
+}
+
+// =======================================================================
+// MODALS
+// =======================================================================
+function showModal(html, wide = false) {
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal ${wide ? 'modal-wide' : ''}">${html}</div>
+  </div>`;
+}
+function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+
+// =======================================================================
+// AUTH
+// =======================================================================
+function showAuthModal(mode = 'login') {
+  const isLogin = mode === 'login';
+  showModal(`
+    <div class="modal-header">
+      <h2>${isLogin ? 'Welcome back' : 'Create account'}</h2>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;flex-direction:column;gap:14px;margin-top:12px;">
+        ${!isLogin ? `<div class="input-group">
+          <label>Display Name</label>
+          <input class="input-field" id="auth-name" placeholder="Your name" />
+        </div>` : ''}
+        <div class="input-group">
+          <label>Email</label>
+          <input class="input-field" id="auth-email" type="email" placeholder="you@example.com" />
+        </div>
+        <div class="input-group">
+          <label>Password</label>
+          <input class="input-field" id="auth-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doAuth('${mode}')" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer" style="flex-direction:column;align-items:stretch;">
+      <button class="btn btn-primary" onclick="doAuth('${mode}')" style="width:100%;">
+        ${isLogin ? 'Sign In' : 'Create Account'}
+      </button>
+      <p style="text-align:center;font-size:13px;color:var(--text-muted);margin-top:8px;">
+        ${isLogin ? 'Don\'t have an account?' : 'Already have an account?'}
+        <a href="#" style="color:#a5b4fc;text-decoration:none;" onclick="event.preventDefault();showAuthModal('${isLogin ? 'signup' : 'login'}')">
+          ${isLogin ? 'Sign up' : 'Sign in'}
+        </a>
+      </p>
+    </div>
+  `);
+  setTimeout(() => document.getElementById('auth-email')?.focus(), 100);
+}
+
+function doAuth(mode) {
+  const email = document.getElementById('auth-email')?.value.trim();
+  const pass = document.getElementById('auth-pass')?.value;
+  const name = document.getElementById('auth-name')?.value.trim();
+
+  if (!email || !pass) return toast('Please fill in all fields', 'error');
+  if (!email.includes('@')) return toast('Please enter a valid email', 'error');
+  if (pass.length < 4) return toast('Password must be at least 4 characters', 'error');
+
+  let users = getUsers();
+
+  if (mode === 'signup') {
+    if (!name) return toast('Please enter your name', 'error');
+    if (users.find(u => u.email === email)) return toast('Email already registered', 'error');
+    const user = { id: 'u_' + Date.now(), email, password: pass, name, created: Date.now() };
+    users.push(user);
+    setUsers(users);
+    setData(STORAGE_KEYS.session, user.id);
+    closeModal();
+    toast(`Welcome to PrintLocal, ${name}!`, 'success');
+  } else {
+    const user = users.find(u => u.email === email && u.password === pass);
+    if (!user) return toast('Invalid email or password', 'error');
+    setData(STORAGE_KEYS.session, user.id);
+    closeModal();
+    toast(`Welcome back, ${user.name}!`, 'success');
+  }
+  renderHeader();
+  renderHeroStats();
+}
+
+function logout() {
+  localStorage.removeItem(STORAGE_KEYS.session);
+  renderHeader();
+  navigate('home');
+  toast('Signed out', 'info');
+}
+
+// =======================================================================
+// HEADER
+// =======================================================================
+function renderHeader() {
+  const user = getCurrentUser();
+  const el = document.getElementById('header-actions');
+  if (user) {
+    const initials = user.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+    el.innerHTML = `
+      <button class="btn btn-secondary btn-sm" onclick="navigate('dashboard')">📋 My Orders</button>
+      <button class="btn btn-primary btn-sm" onclick="showAddPrinterModal()">+ List Printer</button>
+      <div class="user-pill">
+        <div class="user-avatar-sm">${initials}</div>
+        <span class="user-name-sm">${user.name}</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="logout()">Sign Out</button>
+    `;
+  } else {
+    el.innerHTML = `
+      <button class="btn btn-secondary btn-sm" onclick="showAuthModal('login')">Sign In</button>
+      <button class="btn btn-primary btn-sm" onclick="showAuthModal('signup')">Sign Up</button>
+    `;
+  }
+}
+
+// =======================================================================
+// HERO STATS
+// =======================================================================
+function renderHeroStats() {
+  const printers = getPrinters();
+  const orders = getOrders();
+  const el = document.getElementById('hero-stats');
+  const allMats = new Set();
+  printers.forEach(p => p.materials.forEach(m => allMats.add(m)));
+  el.innerHTML = `
+    <div class="hero-stat"><div class="hero-stat-num">${printers.length}</div><div class="hero-stat-label">Printers</div></div>
+    <div class="hero-stat"><div class="hero-stat-num">${allMats.size}</div><div class="hero-stat-label">Materials</div></div>
+    <div class="hero-stat"><div class="hero-stat-num">${orders.length}</div><div class="hero-stat-label">Orders</div></div>
+  `;
+}
+
+// =======================================================================
+// MATERIAL FILTERS
+// =======================================================================
+let activeFilter = 'All';
+function renderFilters() {
+  const mats = ['All','PLA','PETG','ABS','TPU'];
+  document.getElementById('material-filters').innerHTML = mats.map(m =>
+    `<button class="chip ${activeFilter === m ? 'active' : ''}" onclick="setFilter('${m}')">${m}</button>`
+  ).join('');
+}
+function setFilter(m) { activeFilter = m; renderFilters(); renderPrinters(); }
+
+// =======================================================================
+// PRINTER GRID
+// =======================================================================
+let expandedPrinter = null;
+
+function renderPrinters() {
+  let printers = getPrinters();
+  const query = document.getElementById('search-input').value.toLowerCase().trim();
+  const sort = document.getElementById('sort-select').value;
+
+  if (query) {
+    printers = printers.filter(p =>
+      p.name.toLowerCase().includes(query) || p.model.toLowerCase().includes(query)
+    );
+  }
+  if (activeFilter !== 'All') {
+    printers = printers.filter(p => p.materials.includes(activeFilter));
+  }
+  if (sort === 'rating') printers.sort((a, b) => b.rating - a.rating);
+  else if (sort === 'price') printers.sort((a, b) => a.pricePerGram - b.pricePerGram);
+  else if (sort === 'reviews') printers.sort((a, b) => b.reviews - a.reviews);
+
+  const grid = document.getElementById('printer-grid');
+  const user = getCurrentUser();
+
+  if (printers.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">🔍</div><div class="empty-text">No printers found. Try adjusting your search or filters.</div></div>`;
+    return;
+  }
+
+  grid.innerHTML = printers.map(p => {
+    const initials = p.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+    const isExpanded = expandedPrinter === p.id;
+    const isOwner = user && p.ownerId === user.id;
+    const starsFull = Math.floor(p.rating);
+    const starsHalf = p.rating % 1 >= 0.5 ? 1 : 0;
+    const starsStr = '★'.repeat(starsFull) + (starsHalf ? '½' : '') + '☆'.repeat(5 - starsFull - starsHalf);
+
+    return `<div class="printer-card ${isExpanded ? 'expanded' : ''}" style="--card-accent:${p.accent}" onclick="togglePrinter('${p.id}', event)">
+      <div class="card-top">
+        <div class="printer-avatar" style="background:linear-gradient(135deg, ${p.accent}, ${p.accent}aa)">${initials}</div>
+        <div class="card-info">
+          <div class="card-name">${p.name}</div>
+          <div class="card-model">${p.model}</div>
+          <div class="card-rating">
+            <span class="stars">${starsStr}</span>
+            <span class="rating-num">${p.rating}</span>
+            <span class="review-count">(${p.reviews})</span>
+          </div>
+        </div>
+      </div>
+      <div class="card-meta">
+        ${p.materials.map(m => `<span class="material-chip mat-${m}">${m}</span>`).join('')}
+      </div>
+      <div class="card-bottom">
+        <div class="card-price" style="color:${p.accent}">$${p.pricePerGram.toFixed(2)}<span>/gram</span></div>
+        <div class="turnaround-badge">⚡ ${p.turnaround}</div>
+      </div>
+      <div class="card-expanded">
+        <p class="card-bio">${p.bio}</p>
+        ${p.zip ? `<p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">📍 Pickup ZIP: <span style="font-family:var(--font-mono);color:var(--text-secondary);font-weight:600;">${p.zip}</span></p>` : ''}
+        <div class="card-expanded-actions">
+          <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();startOrder('${p.id}')">🖨️ Order a Print</button>
+          ${isOwner ? `<button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deletePrinter('${p.id}')">Delete Listing</button>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function togglePrinter(id, e) {
+  if (e.target.closest('.card-expanded-actions')) return;
+  expandedPrinter = expandedPrinter === id ? null : id;
+  renderPrinters();
+}
+
+function deletePrinter(id) {
+  const printers = getPrinters().filter(p => p.id !== id);
+  setPrinters(printers);
+  expandedPrinter = null;
+  renderPrinters();
+  renderHeroStats();
+  toast('Printer listing removed', 'success');
+}
+
+// =======================================================================
+// ADD PRINTER MODAL
+// =======================================================================
+function showAddPrinterModal() {
+  const user = getCurrentUser();
+  if (!user) return showAuthModal('login');
+
+  showModal(`
+    <div class="modal-header">
+      <h2>List Your Printer</h2>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;flex-direction:column;gap:14px;margin-top:8px;">
+        <div class="input-group">
+          <label>Listing Name</label>
+          <input class="input-field" id="lp-name" placeholder="e.g. Alex's Print Lab" />
+        </div>
+        <div class="input-group">
+          <label>Printer Model</label>
+          <input class="input-field" id="lp-model" placeholder="e.g. Prusa MK4" />
+        </div>
+        <div class="input-group">
+          <label>Supported Materials</label>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;" id="lp-mats">
+            ${['PLA','PETG','ABS','TPU','Nylon','Resin'].map(m =>
+              `<button type="button" class="chip" data-mat="${m}" onclick="this.classList.toggle('active')">${m}</button>`
+            ).join('')}
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="input-group">
+            <label>Price per Gram ($)</label>
+            <input class="input-field" id="lp-price" type="number" step="0.01" min="0.01" placeholder="0.08" />
+          </div>
+          <div class="input-group">
+            <label>Turnaround Time</label>
+            <input class="input-field" id="lp-turn" placeholder="e.g. 2-3 days" />
+          </div>
+        </div>
+        <div class="input-group">
+          <label>ZIP Code (for local pickup)</label>
+          <input class="input-field" id="lp-zip" placeholder="e.g. 94107" maxlength="10" />
+        </div>
+        <div class="input-group">
+          <label>Description</label>
+          <textarea class="input-field" id="lp-bio" placeholder="Tell customers about your setup, specialties, and quality standards..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addPrinter()">Publish Listing</button>
+    </div>
+  `, true);
+}
+
+function addPrinter() {
+  const user = getCurrentUser();
+  const name = document.getElementById('lp-name')?.value.trim();
+  const model = document.getElementById('lp-model')?.value.trim();
+  const materials = [...document.querySelectorAll('#lp-mats .chip.active')].map(c => c.dataset.mat);
+  const price = parseFloat(document.getElementById('lp-price')?.value);
+  const turnaround = document.getElementById('lp-turn')?.value.trim();
+  const zip = document.getElementById('lp-zip')?.value.trim();
+  const bio = document.getElementById('lp-bio')?.value.trim();
+
+  if (!name) return toast('Please enter a listing name', 'error');
+  if (!model) return toast('Please enter the printer model', 'error');
+  if (materials.length === 0) return toast('Select at least one material', 'error');
+  if (!price || price <= 0) return toast('Enter a valid price per gram', 'error');
+  if (!turnaround) return toast('Enter turnaround time', 'error');
+  if (!zip) return toast('Enter a ZIP code for pickup location', 'error');
+  if (!bio) return toast('Add a description for your listing', 'error');
+
+  const printers = getPrinters();
+  const accent = ACCENT_COLORS[(printers.length) % ACCENT_COLORS.length];
+  printers.push({
+    id: 'p_' + Date.now(), ownerId: user.id, name, model, materials,
+    pricePerGram: price, turnaround, zip, bio, rating: 5.0, reviews: 0, accent
+  });
+  setPrinters(printers);
+  closeModal();
+  renderPrinters();
+  renderHeroStats();
+  toast('Printer listed successfully!', 'success');
+}
+
+// =======================================================================
+// ORDER FLOW
+// =======================================================================
+let orderState = {
+  step: 1, printerId: null, file: null, material: '', infill: 20,
+  quantity: 1, delivery: 'pickup', estimatedGrams: 0
+};
+
+function startOrder(printerId) {
+  const user = getCurrentUser();
+  if (!user) { toast('Please sign in to place an order', 'error'); return showAuthModal('login'); }
+
+  const printer = getPrinters().find(p => p.id === printerId);
+  if (!printer) return;
+
+  orderState = { step: 1, printerId, file: null, material: printer.materials[0], infill: 20, quantity: 1, delivery: 'pickup', estimatedGrams: 0 };
+  navigate('order');
+  renderOrderPage();
+}
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+  window.scrollTo(0, 0);
+  if (page === 'dashboard') renderDashboard();
+}
+
+function renderOrderPage() {
+  const printer = getPrinters().find(p => p.id === orderState.printerId);
+  if (!printer) return navigate('home');
+
+  const page = document.getElementById('page-order');
+  const { step } = orderState;
+
+  let stepsHTML = `<div class="order-steps">
+    ${[1,2,3].map(s => `<div class="order-step ${s < step ? 'done' : ''} ${s <= step ? 'active' : ''}"></div>`).join('')}
+  </div>`;
+
+  let content = '';
+  if (step === 1) content = renderStep1(printer);
+  else if (step === 2) content = renderStep2(printer);
+  else if (step === 3) content = renderStep3(printer);
+  else if (step === 4) content = renderConfirmation(printer);
+
+  page.innerHTML = `<div style="max-width:640px;margin:40px auto;padding:0 24px;" class="fade-in">
+    <button class="btn btn-ghost" onclick="navigate('home')" style="margin-bottom:20px;">← Back to printers</button>
+    ${step < 4 ? stepsHTML : ''}
+    ${content}
+  </div>`;
+  page.classList.add('active');
+
+  if (step === 1) setupFileDrop();
+}
+
+function renderStep1(printer) {
+  const fileInfo = orderState.file
+    ? `<div class="file-selected">
+        <span class="file-icon">📄</span>
+        <span class="file-name">${orderState.file.name}</span>
+        <span class="file-size">${(orderState.file.size / 1024).toFixed(1)} KB</span>
+        <button class="btn btn-ghost btn-sm" onclick="orderState.file=null;renderOrderPage()">✕</button>
+      </div>`
+    : `<div class="file-drop" id="file-drop" onclick="document.getElementById('file-input').click()">
+        <div class="file-drop-icon">📦</div>
+        <div class="file-drop-text">Drop your CAD file here or click to browse</div>
+        <div class="file-drop-hint">.STL, .OBJ, .3MF supported</div>
+        <input type="file" id="file-input" accept=".stl,.obj,.3mf" style="display:none" onchange="handleFile(this)">
+      </div>`;
+
+  return `
+    <div class="step-title">Upload Your Design</div>
+    <div class="step-subtitle">Printing with <strong>${printer.name}</strong> (${printer.model})</div>
+    ${fileInfo}
+    <div style="display:flex;gap:10px;margin-top:20px;">
+      <button class="btn btn-secondary" onclick="navigate('home')">Cancel</button>
+      <button class="btn btn-primary" onclick="nextStep()" style="flex:1;" ${!orderState.file ? 'disabled style="flex:1;opacity:0.5;pointer-events:none;"' : ''}>
+        Continue to Settings →
+      </button>
+    </div>
+  `;
+}
+
+function renderStep2(printer) {
+  return `
+    <div class="step-title">Print Settings</div>
+    <div class="step-subtitle">Configure material, infill, and quantity</div>
+    <div class="config-grid" style="margin-bottom:20px;">
+      <div class="input-group">
+        <label>Material</label>
+        <select class="input-field" id="cfg-material" onchange="orderState.material=this.value">
+          ${printer.materials.map(m => `<option value="${m}" ${m === orderState.material ? 'selected' : ''}>${m}</option>`).join('')}
+        </select>
+      </div>
+      <div class="input-group">
+        <label>Infill Density</label>
+        <select class="input-field" id="cfg-infill" onchange="orderState.infill=parseInt(this.value)">
+          <option value="10" ${orderState.infill===10?'selected':''}>10% — Light / Decorative</option>
+          <option value="20" ${orderState.infill===20?'selected':''}>20% — Standard</option>
+          <option value="50" ${orderState.infill===50?'selected':''}>50% — Strong</option>
+          <option value="80" ${orderState.infill===80?'selected':''}>80% — Very Strong</option>
+          <option value="100" ${orderState.infill===100?'selected':''}>100% — Solid</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>Quantity</label>
+        <input class="input-field" id="cfg-qty" type="number" min="1" max="100" value="${orderState.quantity}" onchange="orderState.quantity=Math.max(1,parseInt(this.value)||1)">
+      </div>
+      <div class="input-group">
+        <label>Estimated Weight (grams)</label>
+        <input class="input-field" id="cfg-grams" type="number" min="1" value="${orderState.estimatedGrams || ''}" placeholder="e.g. 45" onchange="orderState.estimatedGrams=Math.max(1,parseInt(this.value)||0)">
+        <span style="font-size:11px;color:var(--text-muted);margin-top:2px;">Use your slicer to estimate grams</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-secondary" onclick="orderState.step=1;renderOrderPage()">← Back</button>
+      <button class="btn btn-primary" onclick="goToReview()" style="flex:1;">Review Order →</button>
+    </div>
+  `;
+}
+
+function goToReview() {
+  orderState.quantity = Math.max(1, parseInt(document.getElementById('cfg-qty')?.value) || 1);
+  orderState.estimatedGrams = Math.max(1, parseInt(document.getElementById('cfg-grams')?.value) || 0);
+  if (!orderState.estimatedGrams) return toast('Please enter estimated weight in grams', 'error');
+  orderState.step = 3;
+  renderOrderPage();
+}
+
+function calcPrice() {
+  const printer = getPrinters().find(p => p.id === orderState.printerId);
+  if (!printer) return {};
+  const infillMultiplier = orderState.infill / 100;
+  const baseCost = orderState.estimatedGrams * infillMultiplier * printer.pricePerGram * orderState.quantity;
+  const platformFee = baseCost * 0.10;
+  const shipping = orderState.delivery === 'shipping' ? 5.99 : 0;
+  const total = baseCost + platformFee + shipping;
+  return { baseCost, platformFee, shipping, total, infillMultiplier, pricePerGram: printer.pricePerGram };
+}
+
+function renderStep3(printer) {
+  const p = calcPrice();
+  return `
+    <div class="step-title">Review & Place Order</div>
+    <div class="step-subtitle">Confirm your print order details</div>
+    <div class="price-breakdown">
+      <div class="price-row"><span class="label">📄 File</span><span class="value">${orderState.file.name}</span></div>
+      <div class="price-row"><span class="label">🧪 Material</span><span class="value">${orderState.material}</span></div>
+      <div class="price-row"><span class="label">🔩 Infill</span><span class="value">${orderState.infill}%</span></div>
+      <div class="price-row"><span class="label">📦 Quantity</span><span class="value">×${orderState.quantity}</span></div>
+      <div class="price-divider"></div>
+      <div class="price-row"><span class="label">Print cost <span style="color:var(--text-muted);font-size:12px;">(${orderState.estimatedGrams}g × ${(orderState.infill/100).toFixed(2)} × $${printer.pricePerGram.toFixed(2)} × ${orderState.quantity})</span></span><span class="value">$${p.baseCost.toFixed(2)}</span></div>
+      <div class="price-row"><span class="label">Platform fee (10%)</span><span class="value">$${p.platformFee.toFixed(2)}</span></div>
+      <div class="price-row"><span class="label">${orderState.delivery === 'shipping' ? '🚚 Shipping' : '📍 Local Pickup'}</span><span class="value">${orderState.delivery === 'shipping' ? '$5.99' : 'Free'}</span></div>
+      <div class="price-divider"></div>
+      <div class="price-row price-total"><span class="label">Total</span><span class="value">$${p.total.toFixed(2)}</span></div>
+    </div>
+
+    <div style="margin-bottom:8px;font-size:14px;font-weight:600;">Delivery Method</div>
+    <div class="delivery-options">
+      <div class="delivery-option ${orderState.delivery==='pickup'?'selected':''}" onclick="orderState.delivery='pickup';renderOrderPage()">
+        <div class="delivery-radio"></div>
+        <div class="delivery-info">
+          <div class="delivery-label">📍 Local Pickup</div>
+          <div class="delivery-desc">Pick up from the printer owner${printer.zip ? ' — ZIP ' + printer.zip : ''}</div>
+        </div>
+        <div class="delivery-price" style="color:var(--accent-green);">Free</div>
+      </div>
+      <div class="delivery-option ${orderState.delivery==='shipping'?'selected':''}" onclick="orderState.delivery='shipping';renderOrderPage()">
+        <div class="delivery-radio"></div>
+        <div class="delivery-info">
+          <div class="delivery-label">🚚 Standard Shipping</div>
+          <div class="delivery-desc">Delivered to your address</div>
+        </div>
+        <div class="delivery-price">$5.99</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-secondary" onclick="orderState.step=2;renderOrderPage()">← Back</button>
+      <button class="btn btn-primary" onclick="placeOrder()" style="flex:1;">Place Order — $${p.total.toFixed(2)}</button>
+    </div>
+  `;
+}
+
+function placeOrder() {
+  const p = calcPrice();
+  const printer = getPrinters().find(pr => pr.id === orderState.printerId);
+  const user = getCurrentUser();
+  const orderNum = 'PL-' + Date.now().toString(36).toUpperCase();
+  const order = {
+    id: orderNum, userId: user.id, printerId: orderState.printerId,
+    printerOwnerId: printer.ownerId,
+    printerName: printer.name, printerZip: printer.zip || '', file: orderState.file.name,
+    material: orderState.material, infill: orderState.infill,
+    quantity: orderState.quantity, grams: orderState.estimatedGrams,
+    delivery: orderState.delivery, total: p.total, status: 'pending', date: Date.now()
+  };
+  const orders = getOrders();
+  orders.push(order);
+  setOrders(orders);
+  orderState.step = 4;
+  orderState.orderNumber = orderNum;
+  orderState.orderData = order;
+  renderOrderPage();
+  renderHeroStats();
+  toast('Order placed successfully!', 'success');
+}
+
+function renderConfirmation(printer) {
+  const o = orderState.orderData;
+  return `
+    <div class="confirmation">
+      <div class="confirm-icon">✓</div>
+      <div class="confirm-title">Order Confirmed!</div>
+      <div class="confirm-subtitle">Your print is being prepared by ${printer.name}</div>
+      <div class="order-number">${orderState.orderNumber}</div>
+      <div class="order-summary-card">
+        <div class="order-summary-row"><span class="lbl">Printer</span><span class="val">${printer.name}</span></div>
+        <div class="order-summary-row"><span class="lbl">File</span><span class="val">${o.file}</span></div>
+        <div class="order-summary-row"><span class="lbl">Material</span><span class="val">${o.material}</span></div>
+        <div class="order-summary-row"><span class="lbl">Infill</span><span class="val">${o.infill}%</span></div>
+        <div class="order-summary-row"><span class="lbl">Quantity</span><span class="val">×${o.quantity}</span></div>
+        <div class="order-summary-row"><span class="lbl">Delivery</span><span class="val">${o.delivery === 'shipping' ? 'Shipping ($5.99)' : 'Local Pickup (Free)' + (o.printerZip ? ' — ZIP ' + o.printerZip : '')}</span></div>
+        <div style="border-top:1px solid var(--border-color);margin:8px 0;"></div>
+        <div class="order-summary-row"><span class="lbl" style="font-weight:700;color:var(--text-primary);">Total</span><span class="val" style="color:#a5b4fc;font-family:var(--font-mono);font-size:18px;">$${o.total.toFixed(2)}</span></div>
+      </div>
+      <button class="btn btn-primary" onclick="navigate('home')">← Browse More Printers</button>
+    </div>
+  `;
+}
+
+// File handling
+function handleFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['stl','obj','3mf'].includes(ext)) return toast('Please upload an STL, OBJ, or 3MF file', 'error');
+  orderState.file = { name: file.name, size: file.size };
+  renderOrderPage();
+}
+
+function setupFileDrop() {
+  const drop = document.getElementById('file-drop');
+  if (!drop) return;
+  ['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('dragover'); }));
+  ['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('dragover'); }));
+  drop.addEventListener('drop', ev => {
+    const file = ev.dataTransfer.files[0];
+    if (file) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (!['stl','obj','3mf'].includes(ext)) return toast('Please upload an STL, OBJ, or 3MF file', 'error');
+      orderState.file = { name: file.name, size: file.size };
+      renderOrderPage();
+    }
+  });
+}
+
+function nextStep() {
+  if (orderState.step === 1 && !orderState.file) return toast('Please upload a file first', 'error');
+  orderState.step++;
+  renderOrderPage();
+}
+
+// =======================================================================
+// DASHBOARD
+// =======================================================================
+let dashTab = 'my-orders';
+
+function renderDashboard() {
+  const user = getCurrentUser();
+  if (!user) { navigate('home'); return showAuthModal('login'); }
+
+  const allOrders = getOrders();
+  const myOrders = allOrders.filter(o => o.userId === user.id);
+  const myPrinters = getPrinters().filter(p => p.ownerId === user.id);
+  const myPrinterIds = myPrinters.map(p => p.id);
+  const incomingOrders = allOrders.filter(o => myPrinterIds.includes(o.printerId) && o.userId !== user.id);
+
+  const page = document.getElementById('page-dashboard');
+  page.innerHTML = `
+    <div class="dashboard fade-in">
+      <button class="btn btn-ghost" onclick="navigate('home')" style="margin-bottom:20px;">← Back to marketplace</button>
+      <div class="dashboard-title">My Account</div>
+      <div class="dashboard-subtitle">Manage your orders and incoming print requests</div>
+
+      <div class="dash-tabs">
+        <button class="dash-tab ${dashTab==='my-orders'?'active':''}" onclick="dashTab='my-orders';renderDashboard()">
+          My Orders <span class="tab-count">${myOrders.length}</span>
+        </button>
+        <button class="dash-tab ${dashTab==='incoming'?'active':''}" onclick="dashTab='incoming';renderDashboard()">
+          Incoming Requests <span class="tab-count">${incomingOrders.length}</span>
+        </button>
+      </div>
+
+      <div id="dash-content">
+        ${dashTab === 'my-orders' ? renderMyOrders(myOrders) : renderIncomingOrders(incomingOrders)}
+      </div>
+    </div>
+  `;
+}
+
+function renderMyOrders(orders) {
+  if (orders.length === 0) {
+    return `<div class="empty-state"><div class="empty-icon">📦</div><div class="empty-text">You haven't placed any orders yet.<br><a href="#" onclick="event.preventDefault();navigate('home')" style="color:#a5b4fc;">Browse printers</a> to get started.</div></div>`;
+  }
+  return orders.sort((a, b) => b.date - a.date).map(o => renderOrderCard(o, 'customer')).join('');
+}
+
+function renderIncomingOrders(orders) {
+  if (orders.length === 0) {
+    return `<div class="empty-state"><div class="empty-icon">🖨️</div><div class="empty-text">No incoming print requests yet.<br>Orders placed on your printers will appear here.</div></div>`;
+  }
+  return orders.sort((a, b) => b.date - a.date).map(o => renderOrderCard(o, 'printer-owner')).join('');
+}
+
+function renderOrderCard(o, role) {
+  const dateStr = new Date(o.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const status = o.status || 'pending';
+  const statusLabel = { pending: 'Pending', printing: 'Printing', completed: 'Completed' }[status] || 'Pending';
+  const statusClass = `status-${status}`;
+
+  // Look up customer name for incoming orders
+  let customerName = '';
+  if (role === 'printer-owner') {
+    const users = getUsers();
+    const customer = users.find(u => u.id === o.userId);
+    customerName = customer ? customer.name : 'Unknown';
+  }
+
+  return `
+    <div class="order-card">
+      <div class="order-card-header">
+        <div>
+          <div class="order-id">${o.id}</div>
+          <div class="order-date">${dateStr}</div>
+        </div>
+        <span class="order-status ${statusClass}">${statusLabel}</span>
+      </div>
+      <div class="order-card-body">
+        ${role === 'customer'
+          ? `<div class="order-detail"><span class="odl">Printer</span><br><span class="odv">${o.printerName}</span></div>`
+          : `<div class="order-detail"><span class="odl">Customer</span><br><span class="odv">${customerName}</span></div>`
+        }
+        <div class="order-detail"><span class="odl">File</span><br><span class="odv">${o.file}</span></div>
+        <div class="order-detail"><span class="odl">Material / Infill</span><br><span class="odv">${o.material} · ${o.infill}%</span></div>
+        <div class="order-detail"><span class="odl">Qty / Weight</span><br><span class="odv">×${o.quantity} · ${o.grams}g</span></div>
+        <div class="order-detail"><span class="odl">Delivery</span><br><span class="odv">${o.delivery === 'shipping' ? '🚚 Shipping' : '📍 Pickup'}${o.delivery === 'pickup' && o.printerZip ? ' (ZIP ' + o.printerZip + ')' : ''}</span></div>
+      </div>
+      <div class="order-card-footer">
+        <div class="order-total">$${o.total.toFixed(2)}</div>
+        <div class="order-actions">
+          ${role === 'printer-owner' && status === 'pending' ? `<button class="btn btn-primary btn-sm" onclick="updateOrderStatus('${o.id}','printing')">Start Printing</button>` : ''}
+          ${role === 'printer-owner' && status === 'printing' ? `<button class="btn btn-sm" style="background:rgba(34,197,94,0.15);color:#4ade80;border:1px solid rgba(34,197,94,0.3);" onclick="updateOrderStatus('${o.id}','completed')">Mark Complete</button>` : ''}
+          ${status === 'completed' ? '<span style="font-size:13px;color:#4ade80;font-weight:600;">✓ Done</span>' : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function updateOrderStatus(orderId, newStatus) {
+  const orders = getOrders();
+  const order = orders.find(o => o.id === orderId);
+  if (order) {
+    order.status = newStatus;
+    setOrders(orders);
+    renderDashboard();
+    const labels = { printing: 'Order marked as printing', completed: 'Order marked as complete' };
+    toast(labels[newStatus] || 'Status updated', 'success');
+  }
+}
+
+// =======================================================================
+// INIT
+// =======================================================================
+function init() {
+  seedData();
+  renderHeader();
+  renderHeroStats();
+  renderFilters();
+  renderPrinters();
+}
+init();
+</script>
+</body>
+</html>
